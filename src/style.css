@@ -9,3 +9,27 @@
 
 /* Ticket assignment controls */
 .assignee-picker{display:grid;gap:8px}.assignee-label{font-size:10px;font-weight:600;color:#555369}.assignee-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.assignee-option{display:grid!important;grid-template-columns:16px 1fr;grid-template-rows:auto auto;align-items:center;gap:2px 7px!important;padding:8px;border:1px solid #eeedf3;border-radius:7px;cursor:pointer}.assignee-option:has(input:checked){border-color:#b8aff1;background:#f8f6ff}.assignee-option input{grid-row:1/3;width:13px!important;height:13px;padding:0!important;accent-color:#6959dd}.assignee-option span{font-size:9px;color:#555369}.assignee-option small{font-size:8px;color:#a09eae}
+
+/* Theme toggle and dark palette */
+.theme-toggle{position:fixed;right:22px;bottom:20px;z-index:30;display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid #e6e3f0;border-radius:999px;background:#fff;color:#39364e;box-shadow:0 8px 26px #25213b20;font-weight:700;font-size:12px;transition:transform .18s,box-shadow .18s}
+.theme-toggle:hover{transform:translateY(-2px);box-shadow:0 12px 30px #25213b30}
+.theme-toggle span{font-size:16px;line-height:1;color:#6857df}
+.theme-dark{color-scheme:dark;background:#171824;color:#eeedf7}
+.theme-dark .sidebar,.theme-dark .topbar,.theme-dark .stat-card,.theme-dark .ticket-card,.theme-dark .modal-card,.theme-dark .detail-panel,.theme-dark .search-box,.theme-dark .filter-wrap,.theme-dark .assignee-option,.theme-dark .auth-main,.theme-dark .auth-card{background:#202131;border-color:#34364a;color:#eeedf7}
+.theme-dark .app-shell,.theme-dark .main-area,.theme-dark .content-wrap,.theme-dark .board-section,.theme-dark .kanban-column{background:#171824;color:#eeedf7}
+.theme-dark .project-link{color:#c0bfd0}
+.theme-dark .project-link:hover,.theme-dark .project-link.selected{background:#302d49;color:#d9d3ff}
+.theme-dark .brand,.theme-dark h1,.theme-dark h2,.theme-dark h3,.theme-dark h4,.theme-dark .stat-card>strong,.theme-dark .column-title h3,.theme-dark .ticket-card h4,.theme-dark .profile-text strong,.theme-dark .comment-author strong{color:#f2f0fb}
+.theme-dark p,.theme-dark .muted,.theme-dark .breadcrumbs,.theme-dark .stat-label,.theme-dark .stat-card small,.theme-dark .ticket-description,.theme-dark .workspace-label,.theme-dark .assignee-option span,.theme-dark .detail-properties span{color:#aaa9bf}
+.theme-dark .column-heading,.theme-dark .board-heading,.theme-dark .detail-divider,.theme-dark .comment,.theme-dark .detail-properties>div{border-color:#34364a}
+.theme-dark input,.theme-dark textarea,.theme-dark select,.theme-dark .comment-form textarea{background:#191a28;border-color:#3a3b50;color:#f0eff7}
+.theme-dark input::placeholder,.theme-dark textarea::placeholder{color:#77778f}
+.theme-dark .project-link.selected .project-icon{filter:brightness(.8)}
+.theme-dark .assignee-option:has(input:checked){border-color:#776bd1;background:#2c2942}
+.theme-dark .count-pill,.theme-dark .column-count{background:#303147;color:#d1cee7}
+.theme-dark .upgrade-card{background:linear-gradient(145deg,#302b54,#25223d);color:#f2efff}
+.theme-dark .global-error{background:#492b37;color:#ffd9e2}
+.theme-dark .modal-backdrop,.theme-dark .detail-backdrop{background:#090a12b8}
+.theme-dark .theme-toggle{background:#292a3c;border-color:#414259;color:#f1effb}
+.theme-dark .theme-toggle span{color:#f6cb72}
+@media(max-width:600px){.theme-toggle{right:12px;bottom:12px;padding:9px 11px;font-size:0}.theme-toggle span{font-size:17px}}
