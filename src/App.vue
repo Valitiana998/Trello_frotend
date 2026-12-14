@@ -1,5 +1,12 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
+import AuthView from './components/auth/AuthView.vue'
+import KanbanBoard from './components/dashboard/KanbanBoard.vue'
+import ProjectStats from './components/dashboard/ProjectStats.vue'
+import ThemeToggle from './components/layout/ThemeToggle.vue'
+import ProjectModals from './components/projects/ProjectModals.vue'
+import ProjectSidebar from './components/projects/ProjectSidebar.vue'
+import TicketDetails from './components/tickets/TicketDetails.vue'
 
 const configuredApi = import.meta.env.VITE_API_URL
 const API = (configuredApi && !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(?:\/|$)/i.test(configuredApi)
@@ -293,30 +300,85 @@ onMounted(async () => {
 </script>
 
 <template>
-  <main v-if="showAuth" class="auth-layout" :class="{ 'theme-dark': darkMode }">
-    <section class="auth-aside"><a class="brand brand-light" href="#"><span class="brand-mark">✳</span> Trello<span class="brand-dot">.</span></a><div class="auth-message"><span class="eyebrow">VOTRE ESPACE DE TRAVAIL</span><h1>Les grandes idées<br>avancent <em>ensemble.</em></h1><p>Organisez les projets, suivez les tickets et faites avancer votre équipe, simplement.</p><div class="auth-art"><div class="art-card"><span class="art-tag">EN COURS</span><strong>Refonte de l’expérience</strong><div class="art-progress"><i></i></div><div class="art-people"><b>AL</b><b>MD</b><b>+2</b></div></div><div class="art-check">✓</div><div class="art-spark">✦</div></div></div><small>© 2026 Trello. Travaillez mieux, ensemble.</small></section>
-    <section class="auth-main"><div class="auth-top">Pas encore de compte ? <button class="text-button" @click="authMode = authMode === 'register' ? 'login' : 'register'">{{ authMode === 'register' ? 'Se connecter' : 'Créer un compte' }}</button></div><form class="auth-card" @submit.prevent="authenticate"><div class="auth-icon">✳</div><span class="eyebrow">{{ authMode === 'register' ? 'REJOIGNEZ VOTRE ÉQUIPE' : authMode === 'forgot' || authMode === 'reset' ? 'RÉCUPÉRATION DE COMPTE' : 'CONTENT DE VOUS REVOIR' }}</span><h2>{{ authMode === 'register' ? 'Créer un compte' : authMode === 'forgot' ? 'Mot de passe oublié ?' : authMode === 'reset' ? 'Choisir un nouveau mot de passe' : 'Bienvenue à nouveau' }}</h2><p class="muted">{{ authMode === 'forgot' ? 'Saisissez votre email pour recevoir un lien.' : authMode === 'reset' ? 'Choisissez un nouveau mot de passe pour votre compte.' : 'Connectez-vous pour retrouver vos projets.' }}</p><div v-if="authMode === 'register'" class="form-row"><label>Prénom<input v-model="authForm.prenom" required autocomplete="given-name" placeholder="Ex. Aina"></label><label>Nom<input v-model="authForm.nom" required autocomplete="family-name" placeholder="Ex. Rakoto"></label></div><label v-if="authMode === 'register'">Téléphone<input v-model="authForm.telephone" required autocomplete="tel" placeholder="+261 34 00 000 00"></label><label>Adresse email<input v-model="authForm.email" required type="email" autocomplete="email" placeholder="vous@exemple.com"></label><label v-if="authMode !== 'forgot'">Mot de passe<input v-model="authForm.password" required type="password" autocomplete="current-password" placeholder="8 caractères minimum"></label><label v-if="authMode === 'register' || authMode === 'reset'">{{ authMode === 'reset' ? 'Confirmer le nouveau mot de passe' : 'Confirmer le mot de passe' }}<input v-model="authForm.password_confirmation" required type="password" placeholder="Répétez le mot de passe"></label><button v-if="authMode === 'login'" type="button" class="forgot-link" @click="authMode = 'forgot'">Mot de passe oublié ?</button><p v-if="error" class="error-message">{{ error }}</p><button class="button primary auth-submit" :disabled="busy">{{ busy ? 'Veuillez patienter…' : authMode === 'register' ? 'Créer mon compte' : authMode === 'forgot' ? 'Envoyer le lien' : authMode === 'reset' ? 'Réinitialiser le mot de passe' : 'Se connecter' }} <span>→</span></button><button v-if="authMode === 'forgot' || authMode === 'reset'" type="button" class="back-link" @click="authMode = 'login'">← Retour à la connexion</button></form><div class="auth-foot">Simple, collaboratif et toujours sous contrôle <span>✦</span></div></section>
-  </main>
+  <AuthView
+    v-if="showAuth"
+    :auth-form="authForm"
+    :auth-mode="authMode"
+    :busy="busy"
+    :dark-mode="darkMode"
+    :error="error"
+    @submit="authenticate"
+    @toggle-account-mode="authMode = authMode === 'register' ? 'login' : 'register'"
+    @set-mode="authMode = $event"
+  />
 
   <div v-else class="app-shell" :class="{ 'theme-dark': darkMode }">
-    <aside class="sidebar"><a class="brand" href="#" @click.prevent="selectProject(activeProjectId)"><span class="brand-mark">✳</span> Trello<span class="brand-dot">.</span></a><div class="workspace-label">ESPACE DE TRAVAIL <button class="tiny-add" title="Créer un projet" @click="openProjectModal">＋</button></div><nav class="project-nav"><button v-for="(project, index) in projects" :key="project._id" class="project-link" :class="{ selected: String(project._id) === String(activeProjectId) }" @click="selectProject(project._id)"><span class="project-icon" :class="`color-${index % 5}`">{{ project.name?.slice(0, 1)?.toUpperCase() }}</span><span class="project-name">{{ project.name }}</span><span v-if="String(project._id) === String(activeProjectId)" class="nav-chevron">⌄</span></button><div v-if="!projects.length" class="empty-nav">Vos projets apparaîtront ici.</div></nav><button class="create-project-link" @click="openProjectModal"><span>＋</span> Créer un projet</button><div class="sidebar-bottom"><div class="upgrade-card"><span class="upgrade-spark">✦</span><strong>Un projet, une équipe.</strong><p>Gardez vos idées et vos tâches au même endroit.</p><span class="upgrade-art">↗</span></div><button class="profile-button" @click="openProfileModal"><span class="avatar">{{ initials }}</span><span class="profile-text"><strong>{{ user?.prenom }} {{ user?.nom }}</strong><small>Mon compte</small></span><span class="profile-menu" @click.stop="logout">↗</span></button></div></aside>
+    <ProjectSidebar
+      :projects="projects"
+      :active-project-id="activeProjectId"
+      :user="user"
+      :initials="initials"
+      @select-project="selectProject"
+      @create-project="openProjectModal"
+      @open-profile="openProfileModal"
+      @logout="logout"
+    />
     <section class="main-area"><header class="topbar"><div class="breadcrumbs"><span>Projets</span><b>/</b><strong>{{ activeProject?.name || 'Vue d’ensemble' }}</strong></div><div class="top-actions"><label class="search-box"><span>⌕</span><input v-model="search" placeholder="Rechercher un ticket…"><kbd>⌘ K</kbd></label><button class="icon-button" title="Actualiser" @click="loadProjects">↻</button><button class="button primary small-button" @click="openTicketModal()"><span>＋</span> Nouveau ticket</button></div></header><div v-if="error" class="global-error"><span>{{ error }}</span><button @click="error = ''">×</button></div>
       <div class="content-wrap"><template v-if="activeProject"><section class="welcome-row"><div><div class="eyebrow">VOTRE ESPACE DE TRAVAIL <span class="live-dot"></span> {{ activeProject.status || 'Actif' }}</div><h1>{{ activeProject.name }}<span class="title-period">.</span></h1><p>{{ activeProject.description }}</p></div><div class="welcome-actions"><div class="avatar-stack"><span class="avatar avatar-small">{{ initials }}</span><span class="avatar avatar-small avatar-alt">{{ activeProject.name?.slice(0, 1) }}</span><span class="avatar avatar-more">+{{ activeProject.members?.length || 0 }}</span></div><button class="button outline" @click="modal = 'members'">Partager le projet <span>↗</span></button><button class="more-button" @click="modal = 'project-settings'">···</button></div></section>
-      <section class="stats-grid"><article class="stat-card"><span class="stat-icon indigo">▤</span><span class="stat-label">Tickets au total</span><strong>{{ tickets.length }}</strong><small>dans ce projet</small><span class="stat-decoration">▤</span></article><article class="stat-card"><span class="stat-icon peach">◷</span><span class="stat-label">À terminer bientôt</span><strong>{{ dueSoonCount }}</strong><small>échéance sous 7 jours</small><span class="stat-decoration">◷</span></article><article class="stat-card"><span class="stat-icon mint">✓</span><span class="stat-label">Terminés</span><strong>{{ doneCount }}</strong><small>{{ tickets.length ? Math.round((doneCount / tickets.length) * 100) : 0 }}% des tickets</small><span class="stat-decoration">✓</span></article><article class="stat-card stat-highlight"><span class="stat-icon white-icon">✳</span><span class="stat-label">Gardez le rythme</span><strong>Chaque étape<br>compte.</strong><small>Un petit pas à la fois.</small><span class="highlight-orbit">✦</span></article></section>
-      <section class="board-section"><div class="board-heading"><div><h2>Tableau des tickets <span class="count-pill">{{ tickets.length }}</span></h2><p>Organisez le travail et gardez un œil sur l’avancement.</p></div><div class="board-tools"><div class="filter-wrap"><span>☷</span><select v-model="filter"><option>Tous</option><option v-for="status in statuses" :key="status">{{ status }}</option></select></div><button class="icon-button view-toggle" title="Vue tableau">▦</button><div class="avatar-stack compact"><span class="avatar avatar-small">{{ initials }}</span><span class="avatar avatar-small avatar-alt">{{ activeProject.name?.slice(0, 1) }}</span></div></div></div><div class="kanban-board"><section v-for="(status, colIndex) in statuses" :key="status" class="kanban-column" @dragover.prevent @drop="onDrop($event, status)"><header class="column-heading"><div class="column-title"><span class="status-dot" :class="`status-${colIndex}`"></span><h3>{{ status }}</h3><span class="column-count">{{ visibleTickets.filter((ticket) => ticket.status === status).length }}</span></div><button class="column-add" :title="`Créer dans ${status}`" @click="openTicketModal(null, status)">＋</button></header><div class="ticket-list"><article v-for="ticket in visibleTickets.filter((item) => item.status === status)" :key="ticket._id" class="ticket-card" draggable="true" @dragstart="(event) => event.dataTransfer.setData('ticket-id', String(ticket._id))" @click="showTicket(ticket)"><div class="ticket-topline"><span class="ticket-type"><span class="type-square" :class="`type-${colIndex}`">▰</span> TICKET</span><button class="ticket-menu" @click.stop="openTicketModal(ticket)">···</button></div><h4>{{ ticket.title }}</h4><p class="ticket-description">{{ ticket.description }}</p><div class="ticket-meta"><span class="due-date" :class="{ overdue: ticket.estimate_date && new Date(ticket.estimate_date) < new Date() && ticket.status !== 'Terminé' }"><span>◷</span> {{ dueLabel(ticket.estimate_date) }}</span><span class="ticket-comments">☰ 0</span><div class="avatar-stack ticket-avatars"><span v-for="(assignee, i) in (ticket.assignee_ids || []).slice(0, 2)" :key="assignee" class="avatar avatar-tiny" :class="`avatar-color-${i}`">{{ String(assignee).slice(0, 2).toUpperCase() }}</span><span v-if="!ticket.assignee_ids?.length" class="unassigned">＋</span></div></div></article><button v-if="!visibleTickets.some((ticket) => ticket.status === status)" class="empty-column" @click="openTicketModal(null, status)"><span>＋</span><small>Ajouter un ticket</small></button></div><button class="add-ticket-row" @click="openTicketModal(null, status)"><span>＋</span> Ajouter un ticket</button></section></div></section></template><section v-else class="first-project"><div class="first-project-illustration">✳</div><span class="eyebrow">ON COMMENCE ?</span><h1>Votre prochain projet<br>commence ici.</h1><p>Créez un espace de travail pour organiser les tickets de votre équipe.</p><button class="button primary" @click="openProjectModal">＋ Créer mon premier projet</button></section></div>
+      <ProjectStats :tickets="tickets" :due-soon-count="dueSoonCount" :done-count="doneCount" />
+      <KanbanBoard
+        :statuses="statuses"
+        :tickets="tickets"
+        :visible-tickets="visibleTickets"
+        :filter="filter"
+        :active-project="activeProject"
+        :initials="initials"
+        @update:filter="filter = $event"
+        @create-ticket="openTicketModal"
+        @show-ticket="showTicket"
+        @edit-ticket="openTicketModal"
+        @drop-ticket="onDrop"
+      />
+      </template><section v-else class="first-project"><div class="first-project-illustration">✳</div><span class="eyebrow">ON COMMENCE ?</span><h1>Votre prochain projet<br>commence ici.</h1><p>Créez un espace de travail pour organiser les tickets de votre équipe.</p><button class="button primary" @click="openProjectModal">＋ Créer mon premier projet</button></section></div>
     </section>
 
-    <div v-if="modal" class="modal-backdrop" @click.self="modal = ''"><form v-if="modal === 'project'" class="modal-card" @submit.prevent="createProject"><button type="button" class="modal-close" @click="modal = ''">×</button><span class="eyebrow">NOUVEL ESPACE DE TRAVAIL</span><h2>Créer un projet</h2><p class="muted">Donnez un nom et un objectif à votre espace.</p><label>Nom du projet<input v-model="projectForm.name" required maxlength="120" placeholder="Ex. Refonte du site web"></label><label>Description<textarea v-model="projectForm.description" required rows="3" placeholder="Quel est l’objectif de ce projet ?"></textarea></label><div class="modal-actions"><button type="button" class="button outline" @click="modal = ''">Annuler</button><button class="button primary">Créer le projet <span>→</span></button></div></form>
-      <form v-else-if="modal === 'ticket'" class="modal-card modal-wide" @submit.prevent="saveTicket"><button type="button" class="modal-close" @click="modal = ''">×</button><span class="eyebrow">{{ ticketForm._id ? 'MODIFIER LE TICKET' : 'NOUVEAU TICKET' }}</span><h2>{{ ticketForm._id ? 'Mettre à jour le ticket' : 'Créer un ticket' }}</h2><label>Titre<input v-model="ticketForm.title" required maxlength="160" placeholder="Ex. Préparer les maquettes"></label><label>Description<textarea v-model="ticketForm.description" required rows="4" placeholder="Décrivez le travail à réaliser…"></textarea></label><div class="form-row"><label>Statut<select v-model="ticketForm.status"><option v-for="status in statuses" :key="status">{{ status }}</option></select></label><label>Date d’estimation<input v-model="ticketForm.estimate_date" required type="date" :min="new Date().toISOString().slice(0, 10)"></label></div><div class="assignee-picker"><span class="assignee-label">Personnes assignées</span><div v-if="activeProject?.member_details?.length" class="assignee-options"><label v-for="member in activeProject.member_details" :key="member._id" class="assignee-option"><input v-model="ticketForm.assignee_ids" type="checkbox" :value="member._id"><span>{{ member.prenom }} {{ member.nom }}</span><small>{{ member.role === 'owner' ? 'Propriétaire' : member.role === 'admin' ? 'Administrateur' : 'Équipe' }}</small></label></div><p v-else class="muted">Aucun membre n’est encore disponible pour l’assignation.</p></div><p v-if="ticketForm._id && selectedTicket && String(selectedTicket.creator_id) === String(user?._id)" class="delete-line"><button type="button" class="danger-link" @click="deleteTicket(selectedTicket)">Supprimer ce ticket</button></p><div class="modal-actions"><button type="button" class="button outline" @click="modal = ''">Annuler</button><button class="button primary">{{ ticketForm._id ? 'Enregistrer' : 'Créer le ticket' }} <span>→</span></button></div></form>
-      <form v-else-if="modal === 'members'" class="modal-card" @submit.prevent="inviteMember"><button type="button" class="modal-close" @click="modal = ''">×</button><span class="eyebrow">COLLABORATION</span><h2>Inviter un membre</h2><p class="muted">La personne doit déjà avoir créé un compte.</p><label>Email du membre<input v-model="memberForm.email" required type="email" placeholder="collegue@exemple.com"></label><label>Rôle<select v-model="memberForm.role"><option value="team">Équipe</option><option value="admin">Administrateur</option></select></label><div class="modal-actions"><button type="button" class="button outline" @click="modal = ''">Fermer</button><button class="button primary">Ajouter au projet <span>→</span></button></div></form>
-      <form v-else-if="modal === 'profile'" class="modal-card" @submit.prevent="saveProfile"><button type="button" class="modal-close" @click="modal = ''">×</button><span class="eyebrow">VOTRE COMPTE</span><h2>Modifier le profil</h2><div class="form-row"><label>Prénom<input v-model="profileForm.prenom" required></label><label>Nom<input v-model="profileForm.nom" required></label></div><label>Téléphone<input v-model="profileForm.telephone" required></label><label>Adresse email<input v-model="profileForm.email" required type="email"></label><div class="modal-actions"><button type="button" class="button outline" @click="modal = ''">Annuler</button><button class="button primary">Enregistrer</button></div><button type="button" class="danger-link" @click="logout(); modal = ''">Se déconnecter</button></form>
-      <div v-else-if="modal === 'project-settings'" class="modal-card"><button type="button" class="modal-close" @click="modal = ''">×</button><span class="eyebrow">PARAMÈTRES</span><h2>{{ activeProject?.name }}</h2><p class="muted">Statut : {{ activeProject?.status }}</p><div class="modal-actions"><button type="button" class="button outline" @click="modal = ''">Fermer</button><button type="button" class="button danger-button" @click="deleteProject">Supprimer le projet</button></div></div></div>
+    <ProjectModals
+      :modal="modal"
+      :project-form="projectForm"
+      :ticket-form="ticketForm"
+      :member-form="memberForm"
+      :profile-form="profileForm"
+      :statuses="statuses"
+      :active-project="activeProject"
+      :selected-ticket="selectedTicket"
+      :user="user"
+      @close="modal = ''"
+      @create-project="createProject"
+      @save-ticket="saveTicket"
+      @invite-member="inviteMember"
+      @save-profile="saveProfile"
+      @delete-ticket="deleteTicket"
+      @logout="logout"
+      @delete-project="deleteProject"
+    />
 
-    <aside v-if="selectedTicket" class="detail-backdrop" @click.self="selectedTicket = null"><section class="detail-panel"><header class="detail-header"><span class="ticket-type"><span class="type-square type-1">▰</span> TICKET · {{ activeProject?.name }}</span><button class="modal-close" @click="selectedTicket = null">×</button></header><div class="detail-content"><span class="eyebrow">{{ selectedTicket.status }}</span><h2>{{ selectedTicket.title }}</h2><p class="detail-description">{{ selectedTicket.description }}</p><div class="detail-properties"><div><span>Échéance</span><strong>◷ {{ dueLabel(selectedTicket.estimate_date) }}</strong></div><div><span>Statut</span><select :value="selectedTicket.status" @change="changeStatus(selectedTicket, $event.target.value)"><option v-for="status in statuses" :key="status">{{ status }}</option></select></div></div><div class="detail-divider"></div><h3>Commentaires <span class="count-pill">{{ comments.length }}</span></h3><div class="comment-list"><article v-for="comment in comments" :key="comment._id" class="comment"><span class="avatar avatar-small">{{ comment.author?.prenom?.[0] || 'U' }}{{ comment.author?.nom?.[0] || '' }}</span><div class="comment-body"><div class="comment-author"><strong>{{ comment.author ? `${comment.author.prenom} ${comment.author.nom}` : 'Utilisateur' }}</strong><small>{{ comment.created_at ? new Date(comment.created_at).toLocaleDateString('fr-FR') : 'À l’instant' }}</small><button v-if="String(comment.author_id) === String(user?._id)" class="comment-delete" @click="deleteComment(comment)">×</button></div><p>{{ comment.body }}</p></div></article><p v-if="!comments.length" class="muted">Aucun commentaire pour le moment.</p></div><form class="comment-form" @submit.prevent="addComment"><span class="avatar avatar-small">{{ initials }}</span><div><textarea v-model="commentText" rows="3" placeholder="Écrire un commentaire…"></textarea><button class="button primary small-button">Commenter <span>→</span></button></div></form></div><footer class="detail-footer"><button class="button outline" @click="openTicketModal(selectedTicket)">Modifier le ticket</button><button v-if="String(selectedTicket.creator_id) === String(user?._id)" class="danger-link" @click="deleteTicket(selectedTicket)">Supprimer</button></footer></section></aside>
+    <TicketDetails
+      v-if="selectedTicket"
+      :selected-ticket="selectedTicket"
+      :active-project="activeProject"
+      :statuses="statuses"
+      :comments="comments"
+      :user="user"
+      :initials="initials"
+      :comment-text="commentText"
+      @close="selectedTicket = null"
+      @change-status="changeStatus"
+      @delete-comment="deleteComment"
+      @add-comment="addComment"
+      @update:comment-text="commentText = $event"
+    />
+
     <div v-if="toast" class="toast">✓ &nbsp;{{ toast }}</div>
   </div>
-  <button class="theme-toggle" type="button" :aria-label="darkMode ? 'Passer en mode clair' : 'Passer en mode sombre'" :title="darkMode ? 'Passer en mode clair' : 'Passer en mode sombre'" @click="toggleTheme">
-    <span aria-hidden="true">{{ darkMode ? '☀' : '☾' }}</span>
-    {{ darkMode ? 'Mode clair' : 'Mode sombre' }}
-  </button>
+  <ThemeToggle :dark-mode="darkMode" @toggle="toggleTheme" />
 </template>
